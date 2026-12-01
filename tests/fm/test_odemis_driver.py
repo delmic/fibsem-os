@@ -68,6 +68,28 @@ def fm(odemis_env):
     return microscope
 
 
+def test_tfs_acquisition_metadata(odemis_env: types.SimpleNamespace) -> None:
+    """Populate TFS image metadata using the current schema.
+
+    :param odemis_env: Existing Odemis import fixture.
+    """
+    from fibsem import utils
+    from fibsem.microscopes.odemis_microscope import OdemisThermoMicroscope
+    from fibsem.structures import BeamType, ImageSettings
+
+    microscope, _ = utils.setup_session(manufacturer="Demo")
+    settings = ImageSettings(resolution=[4, 2], beam_type=BeamType.ION)
+    microscope.connection = types.SimpleNamespace(
+        set_full_frame_scan_mode=lambda **_: None,
+        acquire_image=lambda **_: (np.zeros((2, 4), dtype=np.uint8), {}),
+    )
+
+    image = OdemisThermoMicroscope.acquire_image(microscope, settings)
+
+    assert image.metadata.system_info == microscope.system.info
+    assert image.metadata.hardware_geometry == microscope.hardware_geometry()
+
+
 class TestAddOdemisPath:
     """F7b: add_odemis_path must be safe without an odemis config."""
 
@@ -384,9 +406,7 @@ class TestEmissionFluorescenceMapping:
     ):
         fm.filter_set.excitation_wavelength = excitation_nm
         fm.filter_set.emission_wavelength = "Fluorescence"
-        assert fm.filter_set.emission_wavelength == pytest.approx(
-            expected_emission_nm
-        )
+        assert fm.filter_set.emission_wavelength == pytest.approx(expected_emission_nm)
 
     def test_set_channel_with_tfs_style_settings(self, fm):
         channel = ChannelSettings(
@@ -543,7 +563,9 @@ class TestFastAcquisition:
         try:
             stream, dataflow = self._start_live(fm)
             monkeypatch.setattr(
-                fm, "_construct_image", lambda data: (_ for _ in ()).throw(RuntimeError("boom"))
+                fm,
+                "_construct_image",
+                lambda data: (_ for _ in ()).throw(RuntimeError("boom")),
             )
             dataflow.push(np.zeros((8, 8), dtype=np.uint16))  # handled, not raised
             assert stream.is_active.value is True
@@ -585,7 +607,9 @@ class TestFastAcquisition:
         monkeypatch.setattr(
             dataflow,
             "get",
-            lambda asap=True: (_ for _ in ()).throw(AssertionError("dataflow.get in idle mode")),
+            lambda asap=True: (_ for _ in ()).throw(
+                AssertionError("dataflow.get in idle mode")
+            ),
         )
         image = fm.acquire_image()
         assert isinstance(image, FluorescenceImage)
