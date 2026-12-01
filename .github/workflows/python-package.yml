@@ -26,7 +26,7 @@ jobs:
         # codebase was previously untested on the platform that matters (FIB-704) --
         # but twelve jobs is more wall-clock than the coverage is worth, and the
         # oldest and newest catch what the middle would.
-        os: [ubuntu-latest]
+        os: [ubuntu-22.04]
         python-version: ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13"]
         include:
           - os: windows-latest
@@ -78,7 +78,7 @@ jobs:
     # tests locally, because two pull requests that were each green alone bound the
     # same name to two different constants (#581). Only a run with PyQt5 installed
     # could have caught it, and this is that run.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
     - uses: actions/checkout@v7
     - name: Set up Python
@@ -130,7 +130,7 @@ jobs:
     # Its own job, not a step inside the matrix above: ruff's result does not
     # vary by OS or Python version, so running it in the matrix would repeat the
     # same answer eight times. This takes about ten seconds.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
     - uses: actions/checkout@v7
       with:
