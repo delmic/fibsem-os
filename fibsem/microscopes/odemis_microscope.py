@@ -397,15 +397,14 @@ class OdemisThermoMicroscope(FibsemMicroscope):
             microscope_state=self.get_microscope_state(
                 beam_type=image_settings.beam_type
             ),
-            user=self.user,
-            experiment=self.experiment,
-            system=self.system,
         )
+        acquired_image = FibsemImage(image, md)
+        self._set_additional_metadata(acquired_image)
 
         # store last imaging settings
         self._last_imaging_settings = image_settings
 
-        return FibsemImage(image, md)
+        return acquired_image
 
     def last_image(self, beam_type: BeamType) -> FibsemImage:
         pass

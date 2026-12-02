@@ -1348,7 +1348,7 @@ class TestViews:
 
         widget.show_view(sem_view)
         widget.set_positions([mark])
-        assert widget.position_overlay._points == pytest.approx(in_sem), (
+        assert widget.position_overlay._points == pytest.approx(np.asarray(in_sem)), (
             "coming back to a view did not restore where its markers sit"
         )
 
