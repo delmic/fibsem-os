@@ -15,11 +15,7 @@ from ome_types.model import (
     OME as OMEMetadata,
 )
 from ome_types.model import (
-    Binning,
     Channel,
-    Channel_ContrastMethod,
-    Channel_IlluminationType,
-    Color,
     DetectorSettings,
     Image,
     Instrument,
@@ -28,15 +24,30 @@ from ome_types.model import (
     MapAnnotation,
     Objective,
     Pixels,
-    Pixels_DimensionOrder,
     Plane,
     StructuredAnnotations,
     TiffData,
-    UnitsLength,
 )
 from ome_types.model import (
     Detector as OME_Detector,
 )
+
+# SEM/FIB entry points also import this module. Retain the legacy enum names so
+# their imports can use ome-types 0.3.4 without the newer fluorescence export API.
+try:
+    from ome_types.model import (
+        Binning,
+        Channel_ContrastMethod,
+        Channel_IlluminationType,
+        Color,
+        Pixels_DimensionOrder,
+        UnitsLength,
+    )
+except ImportError:
+    from ome_types.model.channel import ContrastMethod as Channel_ContrastMethod
+    from ome_types.model.channel import IlluminationType as Channel_IlluminationType
+    from ome_types.model.pixels import DimensionOrder as Pixels_DimensionOrder
+    from ome_types.model.simple_types import Binning, Color, UnitsLength
 
 # Autofocus types are canonical in fibsem.autofunctions.autofocus; re-export here
 # so existing `from fibsem.fm.structures import ...` imports keep working.

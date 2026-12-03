@@ -8,10 +8,45 @@ unconditional, so it has to tolerate the names it will be handed repeatedly.
 """
 
 import os
+from pathlib import Path
 
 import pytest
 
 import fibsem.config as cfg
+
+
+def test_initializes_missing_user_configuration(tmp_path: Path) -> None:
+    """Create the user directory and populate a missing bundled default.
+
+    :param tmp_path: Temporary directory for configuration files.
+    :returns: None.
+    """
+    defaults_path = tmp_path / "defaults"
+    defaults_path.mkdir()
+    (defaults_path / "microscope.yaml").write_text("name: default\n")
+    config_path = tmp_path / "user"
+
+    cfg._initialize_user_config(config_path, defaults_path)
+
+    assert (config_path / "microscope.yaml").read_text() == "name: default\n"
+
+
+def test_preserves_existing_user_configuration(tmp_path: Path) -> None:
+    """Keep user settings when a bundled default with the same name exists.
+
+    :param tmp_path: Temporary directory for configuration files.
+    :returns: None.
+    """
+    defaults_path = tmp_path / "defaults"
+    defaults_path.mkdir()
+    (defaults_path / "microscope.yaml").write_text("name: default\n")
+    config_path = tmp_path / "user"
+    config_path.mkdir()
+    (config_path / "microscope.yaml").write_text("name: customized\n")
+
+    cfg._initialize_user_config(config_path, defaults_path)
+
+    assert (config_path / "microscope.yaml").read_text() == "name: customized\n"
 
 
 @pytest.fixture
@@ -55,7 +90,9 @@ def test_reimporting_the_same_file_is_a_no_op(user_configurations, tmp_path):
     assert len(user_configurations) == 2  # the default, plus this one
 
 
-def test_reimport_survives_a_path_written_in_another_form(user_configurations, tmp_path):
+def test_reimport_survives_a_path_written_in_another_form(
+    user_configurations, tmp_path
+):
     """The stored path and the one the file dialog hands back need not match textually."""
     path = str(tmp_path / "my-microscope.yaml")
 
@@ -75,7 +112,9 @@ def test_a_different_file_with_the_same_name_gets_its_own_entry(
 
     first = cfg.register_configuration(path=first_path)
     second = cfg.register_configuration(path=second_path)
-    third = cfg.register_configuration(path=str(tmp_path / "c" / "microscope-configuration.yaml"))
+    third = cfg.register_configuration(
+        path=str(tmp_path / "c" / "microscope-configuration.yaml")
+    )
 
     assert first == "microscope-configuration"
     assert second == "microscope-configuration (2)"
@@ -93,7 +132,8 @@ def test_registration_never_raises_on_a_taken_name(user_configurations, tmp_path
     """
     with pytest.raises(ValueError):
         cfg.add_configuration(
-            configuration_name="default-configuration", path=str(tmp_path / "other.yaml")
+            configuration_name="default-configuration",
+            path=str(tmp_path / "other.yaml"),
         )
 
     name = cfg.register_configuration(path=str(tmp_path / "default-configuration.yaml"))
@@ -109,7 +149,10 @@ def test_registered_name_always_resolves_to_a_path(user_configurations, tmp_path
 
 def test_yml_suffix_is_stripped(user_configurations, tmp_path):
     """The import dialog accepts *.yml too, which .removesuffix('.yaml') left on the name."""
-    assert cfg.register_configuration(path=str(tmp_path / "my-microscope.yml")) == "my-microscope"
+    assert (
+        cfg.register_configuration(path=str(tmp_path / "my-microscope.yml"))
+        == "my-microscope"
+    )
 
 
 def test_explicit_name_overrides_the_filename(user_configurations, tmp_path):

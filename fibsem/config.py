@@ -93,7 +93,10 @@ AVAILABLE_RESOLUTIONS_ZIP = list(
 )
 
 
-BASE_PATH = os.path.dirname(fibsem.__path__[0])
+BASE_PATH = os.path.join(
+    os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")),
+    "fibsemos",
+)
 CONFIG_PATH = os.path.join(BASE_PATH, "fibsem", "config")
 LOG_PATH = os.path.join(BASE_PATH, "fibsem", "log")
 DATA_PATH = os.path.join(LOG_PATH, "data")
@@ -102,6 +105,27 @@ DATA_CC_PATH: str = os.path.join(DATA_PATH, "crosscorrelation")
 POSITION_PATH = os.path.join(CONFIG_PATH, "saved-positions.yaml")
 USER_PREFERENCES_PATH = os.path.join(CONFIG_PATH, "user-preferences.yaml")
 MODELS_PATH = os.path.join(BASE_PATH, "fibsem", "segmentation", "models")
+
+
+def _initialize_user_config(config_path: Path, defaults_path: Path) -> None:
+    """Copy missing bundled defaults into the writable configuration directory.
+
+    :param config_path: Directory containing user configuration files.
+    :param defaults_path: Directory containing bundled default configuration files.
+    :returns: None.
+    :raises OSError: If the directories or configuration files cannot be accessed.
+    """
+    config_path.mkdir(parents=True, exist_ok=True)
+    for source in defaults_path.glob("*.yaml"):
+        try:
+            with (config_path / source.name).open("xb") as destination:
+                destination.write(source.read_bytes())
+        except FileExistsError:
+            continue
+
+
+_initialize_user_config(Path(CONFIG_PATH), Path(__file__).parent / "config")
+
 MICROSCOPE_CONFIGURATION_PATH = os.path.join(
     CONFIG_PATH, "microscope-configuration.yaml"
 )
@@ -749,7 +773,9 @@ def apply_feature_flags(prefs: UserPreferences) -> None:
 AUTOLAMELLA_BASE_PATH: Path = os.path.join(
     os.path.dirname(__file__), "applications", "autolamella"
 )
-AUTOLAMELLA_LOG_PATH: Path = os.path.join(AUTOLAMELLA_BASE_PATH, "log")
+AUTOLAMELLA_LOG_PATH: Path = os.path.join(
+    BASE_PATH, "fibsem", "applications", "autolamella", "log"
+)
 AUTOLAMELLA_CONFIG_PATH: Path = os.path.join(AUTOLAMELLA_BASE_PATH)
 AUTOLAMELLA_PROTOCOL_PATH: Path = os.path.join(
     AUTOLAMELLA_BASE_PATH, "protocol", "legacy", "protocol-on-grid.yaml"
