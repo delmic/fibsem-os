@@ -24,6 +24,7 @@ import sys
 import time
 import types
 from datetime import datetime
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
@@ -88,6 +89,37 @@ def test_tfs_acquisition_metadata(odemis_env: types.SimpleNamespace) -> None:
 
     assert image.metadata.system_info == microscope.system.info
     assert image.metadata.hardware_geometry == microscope.hardware_geometry()
+
+
+def test_tfs_milling_cleanup(odemis_env: types.SimpleNamespace) -> None:
+    """Restore imaging conditions through the real Odemis Thermo adapter.
+
+    :param odemis_env: Existing Odemis import fixture.
+    """
+    from fibsem.microscopes.odemis_microscope import OdemisThermoMicroscope
+    from fibsem.structures import BeamType
+
+    microscope = object.__new__(OdemisThermoMicroscope)
+    microscope.milling_channel = BeamType.ION
+    microscope.connection = Mock(
+        spec=[
+            "clear_patterns",
+            "set_beam_current",
+            "get_beam_current",
+            "set_high_voltage",
+            "get_high_voltage",
+            "set_patterning_mode",
+        ]
+    )
+    microscope.connection.get_beam_current.return_value = 20e-12
+    microscope.connection.get_high_voltage.return_value = 30e3
+
+    microscope.finish_milling(imaging_current=20e-12, imaging_voltage=30e3)
+
+    microscope.connection.clear_patterns.assert_called_once_with()
+    microscope.connection.set_beam_current.assert_called_once_with(20e-12, "ion")
+    microscope.connection.set_high_voltage.assert_called_once_with(30e3, "ion")
+    microscope.connection.set_patterning_mode.assert_called_once_with("Serial")
 
 
 class TestAddOdemisPath:

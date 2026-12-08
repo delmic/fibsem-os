@@ -1037,6 +1037,16 @@ class OdemisThermoMicroscope(FibsemMicroscope):
     def finish_milling(self, imaging_current: float, imaging_voltage: float) -> None:
         ThermoMicroscope.finish_milling(self, imaging_current, imaging_voltage)
 
+    def set_patterning_mode(self, mode: str) -> None:
+        """Set the patterning mode through Odemis.
+
+        :param mode: Patterning mode, either Serial or Parallel.
+        :raises ValueError: The mode is unsupported.
+        """
+        if mode not in ("Serial", "Parallel"):
+            raise ValueError(f"Unsupported patterning mode: {mode}")
+        self.set("patterning_mode", value=mode)
+
     def clear_patterns(self) -> None:
         self.connection.clear_patterns()
 
